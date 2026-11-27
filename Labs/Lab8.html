@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 8: React.js</title>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #f5f6f8;
+      color: #111;
+      margin: 0;
+    }
+
+    /* Navigation bar */
+    nav {
+      background-color: #7d5757;
+      padding: 3px 8px;
+    }
+
+    nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      gap: 8px;
+    }
+
+    nav a {
+      display: block;
+      padding: 10px 11px;
+      font-size: 15px;
+      color: #111;
+      background-color: #b99999;
+      text-decoration: none;
+    }
+
+    nav a:hover {
+      background-color: #d2b6b6;
+    }
+
+    /* White card in the middle of the page */
+    .container {
+      max-width: 650px;
+      margin: 0 auto;
+      padding: 20px 22px 24px;
+      background-color: #fff;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 28px 0 24px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      font-size: 18px;
+      margin-top: 10px;
+    }
+
+    input {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      margin-top: 6px;
+      font-size: 15px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    .button-row {
+      text-align: center;
+      margin: 22px 0;
+    }
+
+    button {
+      padding: 12px 22px;
+      font-size: 16px;
+      color: #fff;
+      background-color: #2f6fed;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #1f56c4;
+    }
+
+    .error {
+      color: #c0392b;
+      text-align: center;
+    }
+
+    .result {
+      padding: 14px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 18px;
+      background-color: #f4f4f4;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- React attaches the whole app to this element -->
+  <div id="root"></div>
+
+  <!-- React, React Router, and Babel (to understand JSX in the browser) -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@remix-run/router@1/dist/router.umd.min.js"></script>
+  <script src="https://unpkg.com/react-router@6/dist/umd/react-router.production.min.js"></script>
+  <script src="https://unpkg.com/react-router-dom@6/dist/umd/react-router-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    // Get the hooks and the router components from the libraries
+    const useState = React.useState;
+    const { HashRouter, Routes, Route, Link } = ReactRouterDOM;
+
+    // The domain that is added before the short code
+    const BASE_URL = "https://cpt405.co/";
+
+    // Generates a random short code (used when the user does not enter one)
+    function generateCode() {
+      return Math.random().toString(36).substring(2, 8);
+    }
+
+    // ===================== URLShrinker component =====================
+    const URLShrinker = () => {
+      // State
+      const [longUrl, setLongUrl] = useState("");
+      const [shortCode, setShortCode] = useState("");
+      const [shortUrl, setShortUrl] = useState("");
+      const [error, setError] = useState("");
+
+      // Event handlers
+      function handleLongUrlChange(e) {
+        setLongUrl(e.target.value);
+      }
+
+      function handleShortCodeChange(e) {
+        setShortCode(e.target.value);
+      }
+
+      function handleShorten() {
+        // the long URL is required
+        if (longUrl.trim() === "") {
+          setError("Please enter a long URL.");
+          setShortUrl("");
+          return;
+        }
+
+        // use the custom short code if the user entered one, otherwise generate one
+        let code = shortCode.trim();
+        if (code === "") {
+          code = generateCode();
+          setShortCode(code);
+        }
+
+        setError("");
+        setShortUrl(BASE_URL + code);
+      }
+
+      return (
+        <div className="container">
+          <h1>Link Shrinker</h1>
+
+          <label htmlFor="long-url">Long URL:</label>
+          <input
+            id="long-url"
+            type="text"
+            value={longUrl}
+            onChange={handleLongUrlChange}
+          />
+
+          <label htmlFor="short-code">Enter short code:</label>
+          <input
+            id="short-code"
+            type="text"
+            value={shortCode}
+            onChange={handleShortCodeChange}
+          />
+
+          <div className="button-row">
+            <button onClick={handleShorten}>Shorten</button>
+          </div>
+
+          {error && <p className="error">{error}</p>}
+
+          {shortUrl && (
+            <div>
+              <h3>Short URL</h3>
+              <div className="result">{shortUrl}</div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // ===================== About component =====================
+    const About = () => {
+      return (
+        <div className="container">
+          <h1>About us</h1>
+          <p>
+            This is a simple web app that makes long links shorter and easier
+            to share.
+          </p>
+          <p>
+            Paste your long URL, choose your own short code if you like, and
+            press Shorten to get your new link.
+          </p>
+          <p>
+            Created by Lena Turki Al-Malki for Lab 8 (React.js) in CPIT-405.
+          </p>
+        </div>
+      );
+    };
+
+    // ===================== App component =====================
+    // Declares the routes and links to them
+    function App() {
+      return (
+        <HashRouter>
+          <nav>
+            <ul>
+              <li>
+                <Link to="/">Home</Link>
+              </li>
+              <li>
+                <Link to="/about">About us</Link>
+              </li>
+            </ul>
+          </nav>
+
+          <Routes>
+            <Route path="/" element={<URLShrinker />} />
+            <Route path="/about" element={<About />} />
+          </Routes>
+        </HashRouter>
+      );
+    }
+
+    // Mount the app to the root element
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
