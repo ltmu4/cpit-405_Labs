@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 9: Recipe Finder</title>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #fdfdfc;
+      color: #111;
+      margin: 0;
+    }
+
+    /* Navigation bar */
+    nav {
+      background-color: #f2f2f4;
+      padding: 18px;
+    }
+
+    nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0 14px;
+      display: flex;
+      gap: 28px;
+      background-color: #2e2e2e;
+    }
+
+    nav a {
+      display: block;
+      padding: 14px 0;
+      font-size: 13px;
+      color: #fff;
+      text-decoration: none;
+    }
+
+    nav a:hover {
+      text-decoration: underline;
+    }
+
+    .container {
+      padding: 18px 26px 40px;
+    }
+
+    /* Search form */
+    .search-form {
+      display: flex;
+      align-items: center;
+    }
+
+    .search-form input {
+      width: 70%;
+      padding: 12px;
+      font-size: 14px;
+      border: 2px solid #3d6e6e;
+      box-sizing: border-box;
+    }
+
+    .search-form button {
+      padding: 13px 15px;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #fff;
+      background-color: #3a8f8f;
+      border: none;
+      cursor: pointer;
+    }
+
+    .search-form button:hover {
+      background-color: #2e7373;
+    }
+
+    .message {
+      margin: 20px 0;
+    }
+
+    .error {
+      color: #c0392b;
+    }
+
+    /* Recipe cards */
+    .recipes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .card {
+      width: 170px;
+      padding: 8px;
+      background-color: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .card img {
+      display: block;
+      width: 100%;
+      height: 115px;
+      object-fit: cover;
+    }
+
+    .card a {
+      display: block;
+      padding: 12px 4px 16px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #0000ee;
+    }
+
+    /* Recipe details */
+    .details h2 {
+      font-size: 26px;
+    }
+
+    .details img {
+      display: block;
+      width: 495px;
+      max-width: 100%;
+    }
+
+    .details p,
+    .details li {
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .details h3 {
+      font-size: 20px;
+      margin-top: 22px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- React attaches the whole app to this element -->
+  <div id="root"></div>
+
+  <!-- React, React Router, and Babel (to understand JSX in the browser) -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@remix-run/router@1/dist/router.umd.min.js"></script>
+  <script src="https://unpkg.com/react-router@6/dist/umd/react-router.production.min.js"></script>
+  <script src="https://unpkg.com/react-router-dom@6/dist/umd/react-router-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    // Get the hooks and the router components from the libraries
+    const useState = React.useState;
+    const useEffect = React.useEffect;
+    const { HashRouter, Routes, Route, Link, useParams } = ReactRouterDOM;
+
+    // Spoonacular API
+    const API_KEY = "d640283a73e14186b1e07238ac352096";
+    const API_URL = "https://api.spoonacular.com/recipes";
+
+    // ===================== Home component =====================
+    // Search for recipes: fetch + useState in response to a user event (click)
+    const Home = ({ query, setQuery, recipes, setRecipes }) => {
+      const [loading, setLoading] = useState(false);
+      const [error, setError] = useState("");
+
+      function handleChange(e) {
+        setQuery(e.target.value);
+      }
+
+      async function handleSearch(e) {
+        e.preventDefault();
+
+        // do nothing if the search box is empty
+        if (query.trim() === "") {
+          return;
+        }
+
+        setLoading(true);
+        setError("");
+
+        try {
+          const response = await fetch(
+            `${API_URL}/complexSearch?apiKey=${API_KEY}&query=${encodeURIComponent(query)}`
+          );
+          const data = await response.json();
+
+          if (!response.ok) {
+            // the API sends the reason in data.message (e.g., wrong key)
+            setError(data.message || "Something went wrong.");
+          } else {
+            setRecipes(data.results);
+          }
+        } catch (err) {
+          setError("Could not connect to the API.");
+        }
+
+        setLoading(false);
+      }
+
+      return (
+        <div className="container">
+          <form className="search-form" onSubmit={handleSearch}>
+            <input
+              type="text"
+              value={query}
+              onChange={handleChange}
+              placeholder="Search for recipes..."
+            />
+            <button type="submit">Search</button>
+          </form>
+
+          {loading && <p className="message">Loading...</p>}
+          {error && <p className="message error">{error}</p>}
+          {recipes && recipes.length === 0 && (
+            <p className="message">No recipes found.</p>
+          )}
+
+          <div className="recipes">
+            {recipes &&
+              recipes.map((recipe) => (
+                <div className="card" key={recipe.id}>
+                  <img src={recipe.image} alt={recipe.title} />
+                  <Link to={"/recipe/" + recipe.id}>{recipe.title}</Link>
+                </div>
+              ))}
+          </div>
+        </div>
+      );
+    };
+
+    // ===================== Recipe component =====================
+    // Recipe details: fetch + useEffect when the component loads
+    const Recipe = () => {
+      // read the recipe id from the URL (/recipe/:id)
+      const { id } = useParams();
+      const [recipe, setRecipe] = useState(null);
+      const [error, setError] = useState("");
+
+      useEffect(() => {
+        const fetchData = async () => {
+          try {
+            const response = await fetch(
+              `${API_URL}/${id}/information?apiKey=${API_KEY}`
+            );
+            const data = await response.json();
+
+            if (!response.ok) {
+              setError(data.message || "Something went wrong.");
+            } else {
+              setRecipe(data);
+            }
+          } catch (err) {
+            setError("Could not connect to the API.");
+          }
+        };
+        fetchData();
+      }, [id]);
+
+      if (error) {
+        return <div className="container error">{error}</div>;
+      }
+
+      if (!recipe) {
+        return <div className="container">Loading...</div>;
+      }
+
+      // the steps of the recipe (if the API provides them)
+      let steps = [];
+      if (recipe.analyzedInstructions.length > 0) {
+        steps = recipe.analyzedInstructions[0].steps;
+      }
+
+      return (
+        <div className="container details">
+          <h2>{recipe.title}</h2>
+          <img src={recipe.image} alt={recipe.title} />
+
+          {/* the summary comes from the API as HTML */}
+          <p dangerouslySetInnerHTML={{ __html: recipe.summary }} />
+
+          <h3>Ingredients</h3>
+          <ul>
+            {recipe.extendedIngredients.map((ingredient, index) => (
+              <li key={index}>{ingredient.original}</li>
+            ))}
+          </ul>
+
+          <h3>Instructions</h3>
+          <ol>
+            {steps.map((item) => (
+              <li key={item.number}>{item.step}</li>
+            ))}
+          </ol>
+        </div>
+      );
+    };
+
+    // ===================== About component =====================
+    const About = () => {
+      return (
+        <div className="container">
+          <h2>About</h2>
+          <p>
+            Recipe Finder lets you search for recipes and see their ingredients
+            and instructions.
+          </p>
+          <p>
+            The data comes from the Spoonacular API. Created by Lena Turki
+            Al-Malki for Lab 9 (Working with APIs in React.js) in CPIT-405.
+          </p>
+        </div>
+      );
+    };
+
+    // ===================== App component =====================
+    function App() {
+      // the search text and the results are kept here, so they are not lost
+      // when the user opens a recipe and goes back to the Home page
+      const [query, setQuery] = useState("");
+      const [recipes, setRecipes] = useState(null);
+
+      return (
+        <HashRouter>
+          <nav>
+            <ul>
+              <li>
+                <Link to="/">Home</Link>
+              </li>
+              <li>
+                <Link to="/about">About</Link>
+              </li>
+            </ul>
+          </nav>
+
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <Home
+                  query={query}
+                  setQuery={setQuery}
+                  recipes={recipes}
+                  setRecipes={setRecipes}
+                />
+              }
+            />
+            <Route path="/recipe/:id" element={<Recipe />} />
+            <Route path="/about" element={<About />} />
+          </Routes>
+        </HashRouter>
+      );
+    }
+
+    // Mount the app to the root element
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
