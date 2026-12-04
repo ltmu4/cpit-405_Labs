@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 11: Ajax (JSON and PHP)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+
+    button {
+      padding: 9px 12px;
+      font-size: 13px;
+      color: #fff;
+      background: #444;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #222;
+    }
+  </style>
+</head>
+<body>
+  <h1>Lab 11: Ajax (JSON and PHP)</h1>
+  <p>Open the browser console (F12), then click one of the buttons.</p>
+
+  <button onclick="requestUsingXHR()">Request using XHR</button>
+  <button onclick="requestUsingFetch()">Request using fetch (promises)</button>
+  <button onclick="requestUsingFetchAwaitAsync()">Request using fetch (async/await)</button>
+
+  <script>
+    // the PHP script that returns the JSON data
+    var PHP_URL = "Lab11.php";
+
+    // print the JSON data in the console
+    function showInConsole(data) {
+      console.log(data);
+      data.forEach(function (student) {
+        console.log(student.Name + ": " + student.Total);
+      });
+    }
+
+    // Question 3: request the PHP script using XMLHttpRequest
+    function requestUsingXHR() {
+      var xhr = new XMLHttpRequest();
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+          var data = JSON.parse(xhr.responseText);
+          showInConsole(data);
+        }
+      };
+      xhr.open("GET", PHP_URL, true);
+      xhr.send();
+    }
+
+    // Question 3: request the PHP script using fetch (promises)
+    function requestUsingFetch() {
+      fetch(PHP_URL)
+        .then(function (response) {
+          return response.json();
+        })
+        .then(function (data) {
+          showInConsole(data);
+        })
+        .catch(function (error) {
+          console.log("Error: " + error);
+        });
+    }
+
+    // Question 3: request the PHP script using fetch with async/await
+    async function requestUsingFetchAwaitAsync() {
+      try {
+        var response = await fetch(PHP_URL);
+        var data = await response.json();
+        showInConsole(data);
+      } catch (error) {
+        console.log("Error: " + error);
+      }
+    }
+  </script>
+</body>
+</html>
